@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>条文diff</title>
 <meta name="claude:search" content="日本の法令の改正前と改正後の条文を、GitHubのような赤と緑の差分で並べて見せるビューア。法令名で検索し、二つの時点（改正履歴）を選ぶと、条ごとに削られた文字が赤、加わった文字が緑で表示される。e-Gov法令API Version 2 を使う、法令の新旧対照表・diff ツール。">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="法律の改正" href="feed-act.xml">
 <link rel="alternate" type="application/rss+xml" title="すべての法令の改正" href="feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,6 +27,7 @@ a{color:inherit}
 header{background:var(--band);color:#fff;padding:28px 16px 24px}
 .w{max-width:1240px;margin:0 auto}
 h1{font:700 40px/1.05 "Noto Sans JP",sans-serif;margin:0 0 6px;letter-spacing:.01em}
+h1 img{vertical-align:-11px;margin-right:12px}
 h1 span{font-weight:400;opacity:.85;font-size:18px;margin-left:12px}
 header p{margin:0 0 18px;opacity:.9;max-width:62ch}
 form{display:flex;gap:8px;flex-wrap:wrap}
@@ -126,7 +130,7 @@ footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-
 </head>
 <body>
 <header><div class="w">
-<h1>条文diff<span>この法律、前とどこが変わった？</span></h1>
+<h1><img src="icons/logo.png" alt="" width="52" height="52">条文diff<span>この法律、前とどこが変わった？</span></h1>
 <p>法令名で検索し、比べたい二つの時点を選ぶと、改正で消えた文字を赤、加わった文字を緑で条ごとに表示します。e-Govの公開データを使った非公式のサービスです。</p>
 <form id="sf" role="search"><input id="q" type="search" placeholder="法令名（例：民法、労働基準法、個人情報の保護に関する法律）" aria-label="法令名" autocomplete="off" required><button>検索</button>
 <label class="days">施行日<input type="date" id="qDay" min="2017-04-01" autocomplete="off"><span>入れると、その日に施行された改正を探します（任意）</span></label></form>

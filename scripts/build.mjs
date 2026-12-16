@@ -115,6 +115,7 @@ async function lawEvents(id) {
 }
 
 files.set('index.html', fs.readFileSync('index.html'));
+for (const f of fs.readdirSync('icons')) files.set('icons/' + f, fs.readFileSync('icons/' + f));
 
 const all = await recentEvents(), acts = all.filter(e => e.type === '法律');
 feed('feed.xml', '条文diff：すべての法令の改正', '法律・政令・省令・規則の公布と施行。', SITE, all);

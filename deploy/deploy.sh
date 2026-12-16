@@ -7,7 +7,7 @@ set -euo pipefail
 HOST="${DEPLOY_HOST:-ubuntu@153.126.181.235}"
 APP=/var/www/jobun-diff.yukistude.dev/app
 cd "$(dirname "$0")/.."
-FILES=(index.html watch.txt scripts deploy)   # 送るものだけを列挙する
+FILES=(index.html watch.txt icons scripts deploy)   # 送るものだけを列挙する
 
 # 新しいフォルダに展開してから入れ替える
 send() {
