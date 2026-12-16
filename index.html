@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>条文diff</title>
+<meta name="claude:search" content="日本の法令の改正前と改正後の条文を、GitHubのような赤と緑の差分で並べて見せるビューア。法令名で検索し、二つの時点（改正履歴）を選ぶと、条ごとに削られた文字が赤、加わった文字が緑で表示される。e-Gov法令API Version 2 を使う、法令の新旧対照表・diff ツール。">
+<link rel="alternate" type="application/rss+xml" title="法律の改正" href="feed-act.xml">
+<link rel="alternate" type="application/rss+xml" title="すべての法令の改正" href="feed.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&family=Noto+Serif+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e6e8ec);--mut:light-dark(#5b6270,#9aa3b2);
+--line:light-dark(#d8dce3,#2a313c);--card:light-dark(#f6f8fa,#161b22);--band:#0b4f8a;--band2:light-dark(#e8f0f8,#122133);
+--del:light-dark(#ffebe9,#3a1619);--delS:light-dark(#ffb3ad,#8e2a30);--delT:light-dark(#82071e,#ffa198);
+--ins:light-dark(#dafbe1,#0f2d1a);--insS:light-dark(#8ae0a0,#1f6f3b);--insT:light-dark(#116329,#7ee2a0);
+--chg:light-dark(#0b4f8a,#79b8ff);--acc:#c1121f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:var(--band);color:#fff;padding:28px 16px 24px}
+.w{max-width:1240px;margin:0 auto}
+h1{font:700 40px/1.05 "Noto Sans JP",sans-serif;margin:0 0 6px;letter-spacing:.01em}
+h1 span{font-weight:400;opacity:.85;font-size:18px;margin-left:12px}
+header p{margin:0 0 18px;opacity:.9;max-width:62ch}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+input[type=search]{flex:1 1 260px;padding:8px 12px;border:0;background:#fff;color:#10131a}
+button{padding:8px 18px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #f5b700;outline-offset:2px}
+main{padding:20px 16px 60px}
+#notice{display:none;background:var(--band2);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+#results{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px;margin-bottom:16px}
+#results button{background:var(--card);color:var(--ink);border:1px solid var(--line);text-align:left;font-weight:400;display:block;width:100%}
+#results small{display:block;color:var(--mut);font-size:13px}
+#pick{display:none;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
+#pick label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);flex:1 1 300px}
+select{padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
+#lawname{font:600 26px/1.2 "Noto Serif JP",serif;margin:8px 0 4px}
+#lawmeta{color:var(--mut);font-size:14px;margin-bottom:12px}
+#amends{font-size:14px;margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--band);background:var(--card);border-radius:0 8px 8px 0}
+#amends:empty{display:none}
+#amends ul{margin:4px 0 0;padding-left:1.2em}
+#bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:8px 0 14px;font-size:15px}
+.st b{font-size:22px;margin-right:4px}
+.st.c b{color:var(--chg)}.st.a b{color:var(--insT)}.st.d b{color:var(--delT)}
+.tog{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tog button{min-height:36px;padding:4px 12px;font-size:14px}
+.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#status{color:var(--mut);font-size:14px;min-height:1.4em}
+.hd{font:600 14px/1.4 "Noto Sans JP";color:var(--mut);margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.art{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 160px}
+.art>.t{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:15px}
+.art>.t b{font-family:"Noto Serif JP",serif}
+.tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
+.tag.c{color:var(--chg)}.tag.a{color:var(--insT)}.tag.d{color:var(--delT)}.tag.u{color:var(--mut)}
+.rows{font:15px/1.75 "Noto Serif JP",serif}
+.r{position:relative;padding:2px 12px 2px 28px;overflow-wrap:anywhere}
+.r::before{content:" ";position:absolute;left:0;width:28px;text-align:center;color:var(--mut);font-family:ui-monospace,monospace}
+.r.d{background:var(--del)}.r.d::before{content:"−";color:var(--delT)}
+.r.i{background:var(--ins)}.r.i::before{content:"+";color:var(--insT)}
+.r.e{color:var(--mut)}
+.fold{grid-column:1/-1}
+.fold summary{cursor:pointer;padding:3px 12px 3px 28px;background:var(--band2);color:var(--mut);font:13px/1.6 "Noto Sans JP",system-ui,sans-serif}
+del,ins{text-decoration:none;border-radius:3px}
+del{background:var(--delS)}ins{background:var(--insS)}
+.split .rows{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.split .r:nth-child(odd){border-right:1px solid var(--line)}
+.split .r.blank{background:light-dark(#f3f4f6,#12161c)}
+@media(max-width:700px){.split .rows{grid-template-columns:minmax(0,1fr)}.split .r:nth-child(odd){border:0}.split .r.blank,.split .r.dup{display:none}h1{font-size:32px}h1 span{display:block;margin:4px 0 0}}
+footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:14px;margin-top:30px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>条文diff<span>この法律、前とどこが変わった？</span></h1>
+<p>法令名で検索し、比べたい二つの時点を選ぶと、改正で消えた文字を赤、加わった文字を緑で条ごとに表示します。e-Govの公開データを使った非公式のサービスです。</p>
+<form id="sf" role="search"><input id="q" type="search" placeholder="法令名（例：民法、労働基準法、個人情報の保護に関する法律）" aria-label="法令名" autocomplete="off"><button>検索</button></form>
+</div></header>
+<main class="w">
+<div id="notice"></div>
+<div id="results"></div>
+<div id="lawname"></div>
+<div id="lawmeta"></div>
+<div id="pick">
+<label>比較元（古い時点）<select id="oldSel"></select></label>
+<label>比較先（新しい時点）<select id="newSel"></select></label>
+<button id="go" type="button">差分を表示</button>
+</div>
+<div id="amends"></div>
+<div id="status" aria-live="polite"></div>
+<div id="bar" hidden>
+<span class="st c"><b id="nc">0</b>条 変更</span><span class="st a"><b id="na">0</b>条 追加</span><span class="st d"><b id="nd">0</b>条 削除</span><span class="st"><b id="nx">0</b>件 附則・別表</span>
+<div class="tog">
+<button class="ghost" id="tOnly" aria-pressed="true" type="button">変更のみ</button>
+<button class="ghost" id="tExtra" aria-pressed="true" type="button">附則・別表も表示</button>
+<button class="ghost" id="tUni" aria-pressed="true" type="button">一列</button>
+<button class="ghost" id="tSplit" aria-pressed="false" type="button">左右</button>
+</div>
+</div>
+<div id="out"></div>
+<footer><p id="feeds" hidden>改正をRSSで受け取る：<a href="feed-act.xml">法律の改正</a>　<a href="feed.xml">すべての法令の改正</a><span id="feedtime"></span></p>出典：<a href="https://laws.e-gov.go.jp/">e-Gov法令検索</a>（デジタル庁）の法令API Version 2 から取得したデータを加工して表示しています。差分は機械的に計算したもので、正式な新旧対照表ではありません。図や様式の画像の違いは比較していません。デジタル庁およびe-Govとは関係ありません。</footer>
+</main>
+<script>
+{
+const API='https://laws.e-gov.go.jp/api/2';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const state={law:null,revs:[],only:true,extra:true,split:false,diff:null};
+const cache=new Map();
+let job=0; /* 最後に始めた操作の番号 */
+
+async function api(path){
+  if(cache.has(path))return cache.get(path);
+  const p=fetch(API+path).catch(e=>{e.offline=true;throw e}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+  cache.set(path,p);p.catch(()=>cache.delete(path));
+  return p;
+}
+
+/* ---- 法令XML(JSON)を比較単位（条・附則・別表など）ごとの行に変換 ---- */
+const STRUCT=/^(Part|Chapter|Section|Subsection|Division)$/;
+const LINEY=/^(Paragraph|Item|Subitem\d+)$/;
+const APPDX=/^(SupplProvision)?Appdx/;
+function child(n,tag){return (n?.children||[]).find(c=>c&&c.tag===tag)}
+/* ルビの読みを除いた文字列。Column（定義の用語と説明など）は全角空白で区切る */
+function txt(n){
+  if(typeof n==='string')return n;
+  if(!n||n.tag==='Rt')return '';
+  const cs=n.children||[];
+  return cs.map(txt).join(cs.length>1&&cs.every(c=>c?.tag==='Column')?'　':'');
+}
+/* 表は1行ずつ、号は1号ずつ、文は1文ずつ out に積む */
+function blockLines(n,out){
+  if(!n)return;
+  if(typeof n==='string'){if(n.trim())out.push(n.trim());return}
+  if(LINEY.test(n.tag))return lineOf(n,out);
+  if(n.tag==='Fig'){out.push('［図］');return}
+  if(/^Table(Header)?Row$/.test(n.tag)){
+    const s=(n.children||[]).map(c=>{const o=[];blockLines(c,o);return o.join(' ')}).join(' ｜ ');
+    if(s.replace(/[ ｜]/g,''))out.push(s);
+    return;
+  }
+  const cs=n.children||[];
+  if(/Sentence$|Title$/.test(n.tag)&&n.tag!=='ListSentence'||cs.some(c=>typeof c==='string')){const s=txt(n).trim();if(s)out.push(s);return}
+  for(const c of cs)blockLines(c,out);
+}
+function lineOf(n,out){
+  const cap=txt(child(n,'ParagraphCaption')).trim();
+  if(cap)out.push(cap);
+  const lbl=n.tag+(n.tag==='Paragraph'?'Num':'Title'),sen=n.tag+'Sentence';
+  const s=[txt(child(n,lbl)),txt(child(n,sen))].filter(Boolean).join('　').trim();
+  if(s)out.push(s);
+  for(const c of n.children||[])if(c&&c.tag!==lbl&&c.tag!==sen&&c.tag!=='ParagraphCaption')blockLines(c,out);
+}
+function parseLaw(root){
+  const units=[],used=new Map();
+  function add(key,u){
+    const k=(used.get(key)||0)+1;used.set(key,k);
+    units.push({key:k>1?key+'#'+k:key,title:'',cap:'',path:'',main:true,...u});
+  }
+  /* ctx: {id, path, main}。条に属さない項は loose に集めて一単位にする */
+  function walk(n,ctx,loose){
+    if(!n||typeof n==='string'||n.tag==='TOC'||n.tag==='SupplProvisionLabel')return;
+    if(n.tag==='Article'){
+      const lines=[];
+      for(const c of n.children||[])if(c&&c.tag!=='ArticleTitle'&&c.tag!=='ArticleCaption')blockLines(c,lines);
+      add(ctx.id+':'+(n.attr?.Num||'?'),{title:txt(child(n,'ArticleTitle')),cap:txt(child(n,'ArticleCaption')),path:ctx.path.join(' › '),main:ctx.main,lines});
+      return;
+    }
+    if(APPDX.test(n.tag)){
+      const tn=(n.children||[]).find(c=>c&&/^(SupplProvision)?Appdx.*Title$/.test(c.tag)),title=txt(tn).trim()||'付録',lines=[];
+      for(const c of n.children||[])if(c!==tn)blockLines(c,lines);
+      add(ctx.id+':'+n.tag+':'+title,{title,path:ctx.main?'別表・様式など':ctx.path.join(' › '),main:false,lines});
+      return;
+    }
+    if(LINEY.test(n.tag)){lineOf(n,loose);return}
+    if(STRUCT.test(n.tag)){const t=txt(child(n,n.tag+'Title'));if(t)ctx={...ctx,path:[...ctx.path,t]}}
+    for(const c of n.children||[])walk(c,ctx,loose);
+  }
+  function section(n,ctx,title){const loose=[],at=units.length;walk(n,ctx,loose);
+    if(loose.length){add(ctx.id+':0',{title,path:ctx.path.join(' › '),main:ctx.main,lines:loose});units.splice(at,0,units.pop())}}
+  for(const n of child(root,'LawBody')?.children||[]){
+    if(!n||typeof n==='string')continue;
+    if(n.tag==='LawTitle')add('title',{title:'題名',lines:[txt(n)]});
+    else if(n.tag==='Preamble')section(n,{id:'pre',path:[],main:true},'前文');
+    else if(n.tag==='MainProvision')section(n,{id:'m',path:[],main:true},'本則');
+    else if(n.tag==='SupplProvision'){const a=n.attr?.AmendLawNum||'';section(n,{id:'s:'+a,path:['附則'+(a?'（'+a+'）':'')],main:false},'附則')}
+    else if(APPDX.test(n.tag))walk(n,{id:'x',path:[],main:true},[]);
+  }
+  return units;
+}
+
+/* ---- diff ---- */
+function lcs(a,b,eq){
+  let s=0,e=0;const M=Math.min(a.length,b.length);
+  while(s<M&&eq(a[s],b[s]))s++;
+  while(e<M-s&&eq(a[a.length-1-e],b[b.length-1-e]))e++;
+  const same=(i,j,k)=>Array.from({length:k},(_,x)=>['=',a[i+x],b[j+x]]);
+  const mid=lcsCore(a.slice(s,a.length-e),b.slice(s,b.length-e),eq);
+  return mid&&[...same(0,0,s),...mid,...same(a.length-e,b.length-e,e)];
+}
+function lcsCore(a,b,eq){
+  const n=a.length,m=b.length;
+  if(n*m>9e6)return null;
+  const W=m+1,t=new Uint16Array((n+1)*W);
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)
+    t[i*W+j]=eq(a[i],b[j])?t[(i+1)*W+j+1]+1:Math.max(t[(i+1)*W+j],t[i*W+j+1]);
+  const ops=[];let i=0,j=0;
+  while(i<n&&j<m){
+    if(eq(a[i],b[j])){ops.push(['=',a[i],b[j]]);i++;j++}
+    else if(t[(i+1)*W+j]>=t[i*W+j+1])ops.push(['-',a[i++]]);
+    else ops.push(['+',b[j++]]);
+  }
+  while(i<n)ops.push(['-',a[i++]]);while(j<m)ops.push(['+',b[j++]]);
+  return ops;
+}
+function charDiff(a,b){
+  const A=[...a],B=[...b];
+  const ops=lcs(A,B,(x,y)=>x===y);
+  if(!ops)return [`<del>${esc(a)}</del>`,`<ins>${esc(b)}</ins>`];
+  let L='',R='';
+  let run={t:null,s:''};
+  const flush=()=>{if(!run.t)return;const e=esc(run.s);
+    if(run.t==='=') {L+=e;R+=e}else if(run.t==='-')L+=`<del>${e}</del>`;else R+=`<ins>${e}</ins>`;run={t:null,s:''}};
+  for(const o of ops){if(run.t!==o[0])flush();run.t=o[0];run.s+=o[1]}
+  flush();
+  return [L,R];
+}
+/* 似ている行どうしを順序を保って対応づける。号や項が繰り下がっても、中身が同じ行を並べるため */
+function grams(s){const m=new Map();for(let i=0;i<s.length-1;i++){const g=s.substr(i,2);m.set(g,(m.get(g)||0)+1)}return m}
+function pairUp(dels,inss){
+  const n=dels.length,m=inss.length;
+  if(n*m>40000)return Array.from({length:Math.min(n,m)},(_,x)=>[x,x]);
+  const G=dels.map(grams),H=inss.map(grams),W=m+1,sim=new Float32Array(n*m),t=new Float32Array((n+1)*W);
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+    let c=0;for(const[g,k]of G[i]){const q=H[j].get(g);if(q)c+=Math.min(k,q)}
+    const v=2*c/Math.max(dels[i].length+inss[j].length-2,1);
+    sim[i*m+j]=v>=.35?v:0;
+  }
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--){const v=sim[i*m+j];
+    t[i*W+j]=Math.max(t[(i+1)*W+j],t[i*W+j+1],v?v+t[(i+1)*W+j+1]:0)}
+  const out=[];let i=0,j=0;
+  while(i<n&&j<m){
+    const v=sim[i*m+j];
+    if(v&&t[i*W+j]===Math.fround(v+t[(i+1)*W+j+1]))out.push([i++,j++]);
+    else if(t[(i+1)*W+j]>=t[i*W+j+1])i++;else j++;
+  }
+  return out;
+}
+function lineDiff(oldL,newL){
+  const ops=lcs(oldL,newL,(x,y)=>x===y)||[...oldL.map(x=>['-',x]),...newL.map(x=>['+',x])];
+  const rows=[];let dels=[],inss=[];
+  const flush=()=>{
+    let i=0,j=0;
+    const D=x=>({t:'d',h:`<del>${esc(x)}</del>`}),I=x=>({t:'i',h:`<ins>${esc(x)}</ins>`});
+    for(const[p,q]of[...pairUp(dels,inss),[dels.length,inss.length]]){
+      if(i<p||j<q)rows.push({grp:[dels.slice(i,p).map(D),inss.slice(j,q).map(I)]});
+      if(p<dels.length&&q<inss.length){const[L,R]=charDiff(dels[p],inss[q]);rows.push({grp:[[{t:'d',h:L}],[{t:'i',h:R}]]})}
+      i=p+1;j=q+1;
+    }
+    dels=[];inss=[];
+  };
+  for(const o of ops){
+    if(o[0]==='='){if(dels.length||inss.length)flush();rows.push({eq:esc(o[1])})}
+    else if(o[0]==='-')dels.push(o[1]);else inss.push(o[1]);
+  }
+  if(dels.length||inss.length)flush();
+  return rows;
+}
+function diffLaws(oldA,newA){
+  const om=new Map(oldA.map(a=>[a.key,a])),nm=new Map(newA.map(a=>[a.key,a]));
+  /* 新しい版の並びを基準に、消えた単位は旧版で直前にあった単位の後ろへ差し込む */
+  const after=new Map();let prev='';
+  for(const a of oldA){if(nm.has(a.key))prev=a.key;else after.set(prev,[...(after.get(prev)||[]),a.key])}
+  const keys=[...(after.get('')||[])];
+  for(const a of newA)keys.push(a.key,...(after.get(a.key)||[]));
+  const res=[];let c=0,ad=0,dl=0,ex=0;
+  for(const k of keys){
+    const o=om.get(k),n=nm.get(k),main=(n||o).main;
+    const oL=o?[o.cap,...o.lines].filter(Boolean):[],nL=n?[n.cap,...n.lines].filter(Boolean):[];
+    const st=!o?'a':!n?'d':oL.join('\n')===nL.join('\n')?'u':'c';
+    if(st!=='u'){if(!main)ex++;else if(st==='a')ad++;else if(st==='d')dl++;else c++}
+    res.push({key:k,o,n,st,main,rows:st==='u'?null:lineDiff(oL,nL),oL,nL});
+  }
+  return {res,c,ad,dl,ex};
+}
+
+/* ---- 表示 ---- */
+const LABEL={c:'変更',a:'追加',d:'削除',u:'変更なし'};
+/* 変更のない行が続くところを畳む。変更の前後1行と、号の変更がどの項のものか分かるよう直前の項は残す */
+const PARA=/^[０-９]+　/;
+function fold(rows,draw){
+  let h='';
+  const hide=a=>a.length<2?draw(a):`<details class="fold"><summary>変更のない ${a.length} 行を表示</summary><div class="rows">${draw(a)}</div></details>`;
+  for(let i=0;i<rows.length;){
+    let j=i;while(j<rows.length&&(rows[j].eq!=null)===(rows[i].eq!=null))j++;
+    const run=rows.slice(i,j);
+    if(run[0].eq==null)h+=draw(run);
+    else{
+      const head=i?1:0,tail=j<rows.length&&run.length>head?1:0,mid=run.slice(head,run.length-tail);
+      h+=draw(run.slice(0,head));
+      const p=tail&&!PARA.test(run.at(-1).eq)?mid.findLastIndex(r=>PARA.test(r.eq)):-1;
+      h+=p<0?hide(mid):hide(mid.slice(0,p))+draw([mid[p]])+hide(mid.slice(p+1));
+      h+=draw(tail?run.slice(-1):[]);
+    }
+    i=j;
+  }
+  return h;
+}
+function rowsUnified(rows){
+  return rows.map(r=>r.eq!=null?`<div class="r">${r.eq}</div>`:r.grp[0].map(x=>`<div class="r d">${x.h}</div>`).join('')+r.grp[1].map(x=>`<div class="r i">${x.h}</div>`).join('')).join('');
+}
+function rowsSplit(rows){
+  let H='';
+  for(const r of rows){
+    if(r.eq!=null){H+=`<div class="r">${r.eq}</div><div class="r dup">${r.eq}</div>`;continue}
+    const[d,i]=r.grp,k=Math.max(d.length,i.length);
+    for(let x=0;x<k;x++)H+=(d[x]?`<div class="r d">${d[x].h}</div>`:'<div class="r blank"></div>')+(i[x]?`<div class="r i">${i[x].h}</div>`:'<div class="r blank"></div>');
+  }
+  return H;
+}
+function render(){
+  const d=state.diff;if(!d)return;
+  $('bar').hidden=false;$('nc').textContent=d.c;$('na').textContent=d.ad;$('nd').textContent=d.dl;$('nx').textContent=d.ex;
+  $('tOnly').setAttribute('aria-pressed',state.only);$('tExtra').setAttribute('aria-pressed',state.extra);$('tUni').setAttribute('aria-pressed',!state.split);$('tSplit').setAttribute('aria-pressed',state.split);
+  const list=d.res.filter(r=>(!state.only||r.st!=='u')&&(state.extra||r.main));
+  const draw=state.split?rowsSplit:rowsUnified;
+  let html='',last='';
+  for(const r of list){
+    const a=r.n||r.o;
+    if(a.path!==last){if(a.path)html+=`<div class="hd">${esc(a.path)}</div>`;last=a.path}
+    const body=r.st==='u'?r.nL.map(l=>`<div class="r e">${esc(l)}</div>`).join(''):(state.only?fold(r.rows,draw):draw(r.rows));
+    html+=`<section class="art${state.split&&r.st!=='u'?' split':''}"><div class="t"><b>${esc(a.title)}</b><span>${esc(a.cap)}</span><span class="tag ${r.st}">${LABEL[r.st]}</span></div><div class="rows">${body}</div></section>`;
+  }
+  if(!list.length)html=d.ex?'<p>本則の条文に違いはありませんでした。附則・別表には違いがあります（「附則・別表も表示」で見られます）。</p>':'<p>選んだ二つの時点の間で、条文に違いはありませんでした。</p>';
+  $('out').innerHTML=html;
+}
+/* 施行日が政令待ちの改正には、APIが仮の日付（期限）を入れてくる。確定日のように見せない */
+const undecided=r=>r.current_revision_status==='UnEnforced'&&r.amendment_enforcement_comment;
+const when=r=>undecided(r)?'施行日未定':(r.amendment_enforcement_date||'—');
+function revLabel(r){
+  const st={CurrentEnforced:'（現行）',UnEnforced:'（未施行）'}[r.current_revision_status]||'';
+  return `${when(r)}${undecided(r)?'':' 施行'}${st}　${r.amendment_law_title||(r.amendment_law_num?'':'制定時')}${r.amendment_law_num?'（'+r.amendment_law_num+'）':''}`;
+}
+function showAmends(){
+  const o=state.revs.find(r=>r.law_revision_id===$('oldSel').value),n=state.revs.find(r=>r.law_revision_id===$('newSel').value);
+  if(!o||!n){$('amends').innerHTML='';return}
+  const between=state.revs.slice(state.revs.indexOf(n),state.revs.indexOf(o));
+  const seen=new Set(),items=[];
+  for(const r of between.reverse()){const k=r.amendment_enforcement_date+(r.amendment_law_id||r.law_revision_id);if(seen.has(k))continue;seen.add(k);
+    items.push(`<li>${esc(when(r))}${r.current_revision_status==='UnEnforced'?'（未施行）':''}　${esc(r.amendment_law_title||'制定時の規定')}${r.amendment_law_title&&r.amendment_law_num?'（'+esc(r.amendment_law_num)+'）':''}</li>`)}
+  $('amends').innerHTML=items.length?`この間の改正（${items.length}件）<ul>${items.join('')}</ul>`:'';
+}
+function setStatus(s){$('status').textContent=s}
+function notice(h){$('notice').innerHTML=h;$('notice').style.display=h?'block':'none'}
+
+async function search(q){
+  const me=++job;
+  setStatus('検索中…');$('results').innerHTML='';
+  try{
+    const j=await api(`/laws?law_title=${encodeURIComponent(q)}&limit=30&repeal_status=None`);
+    if(me!==job)return;
+    const laws=j.laws||[];
+    setStatus(laws.length?`${j.total_count}件見つかりました${j.total_count>laws.length?'（上位'+laws.length+'件を表示）':''}`:'見つかりませんでした。別の言い方で試してください。');
+    $('results').innerHTML=laws.map((l,i)=>{const r=l.current_revision_info||l.revision_info;return `<button type="button" data-i="${i}">${esc(r.law_title)}<small>${esc(l.law_info.law_num)}</small></button>`}).join('');
+    $('results').onclick=e=>{const b=e.target.closest('button');if(b)openLaw(laws[+b.dataset.i].law_info.law_id)};
+  }catch(e){if(me===job)fail(e)}
+}
+/* URLの版IDを探す。施行日が確定すると版IDの日付が変わるので、同じ改正法の版でも探す */
+function findRev(id){
+  const exact=state.revs.findIndex(r=>r.law_revision_id===id);
+  if(exact>=0)return exact;
+  const [,day,am]=String(id).split('_');
+  if(!am||/^0+$/.test(am))return -1;
+  const time=s=>Date.parse(String(s).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3'))||0;
+  const gap=r=>Math.abs(time(r.amendment_enforcement_date)-time(day));
+  return state.revs.reduce((best,r,i)=>r.amendment_law_id===am&&(best<0||gap(r)<gap(state.revs[best]))?i:best,-1);
+}
+async function openLaw(id,want={}){
+  const me=++job;
+  $('pick').style.display='none';$('amends').innerHTML='';$('lawname').textContent='';$('lawmeta').innerHTML='';
+  $('results').innerHTML='';$('out').innerHTML='';$('bar').hidden=true;state.diff=null;state.law=id;
+  setStatus('改正履歴を取得中…');
+  try{
+    const j=await api(`/law_revisions/${encodeURIComponent(id)}`);
+    if(me!==job)return;
+    state.revs=(j.revisions||[]).filter(x=>x.mission!=='Delete');
+    const ci=Math.max(0,state.revs.findIndex(x=>x.current_revision_status==='CurrentEnforced')),last=state.revs.length-1;
+    $('lawname').textContent=state.revs[ci].law_title;
+    $('lawmeta').innerHTML=`${esc(j.law_info.law_num)}　<a href="https://laws.e-gov.go.jp/law/${esc(id)}" target="_blank" rel="noopener">e-Govで開く</a><span id="lawfeed"></span>`;
+    showFeed();
+    const opts=state.revs.map(x=>`<option value="${esc(x.law_revision_id)}">${esc(revLabel(x))}</option>`).join('');
+    $('oldSel').innerHTML=opts;$('newSel').innerHTML=opts;
+    let n=want.to?findRev(want.to):ci,o=want.from?findRev(want.from):-1;
+    if(n<0||(want.from&&o<0))notice('リンクで指定された時点が見つからなかったため、代わりの時点を表示しています。');
+    if(n<0)n=ci;
+    if(o<0)o=Math.min(n+1,last);
+    $('newSel').selectedIndex=n;$('oldSel').selectedIndex=o;
+    if(state.revs.length>1){
+      $('pick').style.display='flex';
+      if(o===n){share();showAmends();setStatus('これより前の時点は登録されていません。比べる時点を選び直してください。')}else compare();
+    }else{share();setStatus('この法令には、比較できる改正履歴が登録されていません。')}
+  }catch(e){
+    if(me!==job)return;
+    if(e.message==='HTTP 404')setStatus('この法令は見つかりませんでした。法令名で検索してください。');else fail(e);
+  }
+}
+/* 表示中の比較をURLに残す（通知や共有のリンクと同じ形） */
+function share(){
+  const p=new URLSearchParams({law:state.law});
+  if($('oldSel').value!==$('newSel').value){p.set('from',$('oldSel').value);p.set('to',$('newSel').value)}
+  if(location.search==='?'+p)return;
+  const same=new URLSearchParams(location.search).get('law')===state.law;
+  try{history[same?'replaceState':'pushState'](null,'','?'+p)}catch{}
+}
+function fromURL(){
+  const p=new URLSearchParams(location.search),law=p.get('law');
+  notice('');
+  if(law)openLaw(law,{from:p.get('from'),to:p.get('to')});else{++job;setStatus('');loadSample()}
+}
+/* RSSは公開サイトにだけある。手元のHTMLでは案内を出さない */
+let feeds={};
+function showFeed(){if(feeds[state.law]&&$('lawfeed'))$('lawfeed').innerHTML=`　<a href="feeds/${esc(state.law)}.xml">この法令の改正をRSSで受け取る</a>`}
+async function loadFeeds(){
+  if(!location.protocol.startsWith('http'))return;
+  try{const r=await fetch('feeds/index.json');if(!r.ok)return;const j=await r.json();feeds=j.laws;$('feedtime').textContent='　（最終更新 '+new Date(j.updated).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'medium',timeStyle:'short'})+'）';$('feeds').hidden=false;showFeed()}catch{}
+}
+async function compare(){
+  const me=++job;
+  let o=$('oldSel').value,n=$('newSel').value;
+  const at=id=>state.revs.findIndex(r=>r.law_revision_id===id);
+  if(at(o)<at(n)){[o,n]=[n,o];$('oldSel').value=o;$('newSel').value=n}
+  share();showAmends();
+  if(o===n){setStatus('同じ時点が選ばれています。');return}
+  setStatus('条文を取得中…（大きな法令は数秒かかります）');
+  try{
+    const [a,b]=await Promise.all([o,n].map(id=>api(`/law_data/${encodeURIComponent(id)}?law_full_text_format=json`)));
+    if(me!==job)return;
+    setStatus('差分を計算中…');
+    await new Promise(r=>setTimeout(r,20));
+    if(me!==job)return;
+    state.diff=diffLaws(parseLaw(a.law_full_text),parseLaw(b.law_full_text));
+    setStatus('');render();
+  }catch(e){if(me===job)fail(e)}
+}
+function fail(e){
+  if(!e.offline){setStatus(`処理できませんでした（${e.message}）。時間をおいて、もう一度試してください。`);return}
+  setStatus('');
+  notice(`法令APIに接続できませんでした（${esc(e.message)}）。この画面がAPIへの通信を許さない環境で開かれている可能性があります。ダウンロードしたHTMLファイルをブラウザで直接開くと、すべての法令を検索できます。下は保存済みのサンプルです。`);
+  loadSample();
+}
+
+/* ---- サンプル：民法 第四編第二章第一節第一款 婚姻の要件（2021-10-01時点 と 2026-12-16時点、法令APIから取得） ---- */
+function S(t){return{tag:'Sentence',children:[t]}}
+function P(num,sents,items){return{tag:'Paragraph',children:[{tag:'ParagraphNum',children:num?[num]:[]},{tag:'ParagraphSentence',children:sents.map(S)},...(items||[]).map(([t,s])=>({tag:'Item',children:[{tag:'ItemTitle',children:[t]},{tag:'ItemSentence',children:[S(s)]}]}))]}}
+function A(num,title,cap,paras){return{tag:'Article',attr:{Num:num},children:[...(cap?[{tag:'ArticleCaption',children:[cap]}]:[]),{tag:'ArticleTitle',children:[title]},...paras]}}
+function law(arts){return{tag:'Law',children:[{tag:'LawBody',children:[{tag:'MainProvision',children:[{tag:'Part',children:[{tag:'PartTitle',children:['第四編　親族']},{tag:'Chapter',children:[{tag:'ChapterTitle',children:['第二章　婚姻']},{tag:'Section',children:[{tag:'SectionTitle',children:['第一節　婚姻の成立']},{tag:'Subsection',children:[{tag:'SubsectionTitle',children:['第一款　婚姻の要件']},...arts]}]}]}]}]}]}]}}
+const common={
+ 732:A('732','第七百三十二条','（重婚の禁止）',[P('',['配偶者のある者は、重ねて婚姻をすることができない。'])]),
+ 734:A('734','第七百三十四条','（近親者間の婚姻の禁止）',[P('',['直系血族又は三親等内の傍系血族の間では、婚姻をすることができない。','ただし、養子と養方の傍系血族との間では、この限りでない。']),P('２',['第八百十七条の九の規定により親族関係が終了した後も、前項と同様とする。'])]),
+ 735:A('735','第七百三十五条','（直系姻族間の婚姻の禁止）',[P('',['直系姻族の間では、婚姻をすることができない。','第七百二十八条又は第八百十七条の九の規定により姻族関係が終了した後も、同様とする。'])]),
+ 736:A('736','第七百三十六条','（養親子等の間の婚姻の禁止）',[P('',['養子若しくはその配偶者又は養子の直系卑属若しくはその配偶者と養親又はその直系尊属との間では、第七百二十九条の規定により親族関係が終了した後でも、婚姻をすることができない。'])]),
+ 738:A('738','第七百三十八条','（成年被後見人の婚姻）',[P('',['成年被後見人が婚姻をするには、その成年後見人の同意を要しない。'])]),
+ 739:A('739','第七百三十九条','（婚姻の届出）',[P('',['婚姻は、戸籍法（昭和二十二年法律第二百二十四号）の定めるところにより届け出ることによって、その効力を生ずる。']),P('２',['前項の届出は、当事者双方及び成年の証人二人以上が署名した書面で、又はこれらの者から口頭で、しなければならない。'])]),
+ 741:A('741','第七百四十一条','（外国に在る日本人間の婚姻の方式）',[P('',['外国に在る日本人間で婚姻をしようとするときは、その国に駐在する日本の大使、公使又は領事にその届出をすることができる。','この場合においては、前二条の規定を準用する。'])])
+};
+const SAMPLE_OLD=law([
+ A('731','第七百三十一条','（婚姻適齢）',[P('',['男は、十八歳に、女は、十六歳にならなければ、婚姻をすることができない。'])]),common[732],
+ A('733','第七百三十三条','（再婚禁止期間）',[P('',['女は、前婚の解消又は取消しの日から起算して百日を経過した後でなければ、再婚をすることができない。']),P('２',['前項の規定は、次に掲げる場合には、適用しない。'],[['一','女が前婚の解消又は取消しの時に懐胎していなかった場合'],['二','女が前婚の解消又は取消しの後に出産した場合']])]),
+ common[734],common[735],common[736],
+ A('737','第七百三十七条','（未成年者の婚姻についての父母の同意）',[P('',['未成年の子が婚姻をするには、父母の同意を得なければならない。']),P('２',['父母の一方が同意しないときは、他の一方の同意だけで足りる。','父母の一方が知れないとき、死亡したとき、又はその意思を表示することができないときも、同様とする。'])]),
+ common[738],common[739],
+ A('740','第七百四十条','（婚姻の届出の受理）',[P('',['婚姻の届出は、その婚姻が第七百三十一条から第七百三十七条まで及び前条第二項の規定その他の法令の規定に違反しないことを認めた後でなければ、受理することができない。'])]),
+ common[741]]);
+const SAMPLE_NEW=law([
+ A('731','第七百三十一条','（婚姻適齢）',[P('',['婚姻は、十八歳にならなければ、することができない。'])]),common[732],
+ A('733','第七百三十三条','',[P('',['削除'])]),
+ common[734],common[735],common[736],
+ A('737','第七百三十七条','',[P('',['削除'])]),
+ common[738],common[739],
+ A('740','第七百四十条','（婚姻の届出の受理）',[P('',['婚姻の届出は、その婚姻が第七百三十一条、第七百三十二条、第七百三十四条から第七百三十六条まで及び前条第二項の規定その他の法令の規定に違反しないことを認めた後でなければ、受理することができない。'])]),
+ common[741]]);
+function loadSample(){
+  state.revs=[];state.law=null;
+  $('pick').style.display='none';$('results').innerHTML='';
+  $('lawname').textContent='民法（サンプル）';
+  $('lawmeta').innerHTML='明治二十九年法律第八十九号　第四編第二章第一節第一款「婚姻の要件」のみ　<a href="https://laws.e-gov.go.jp/law/129AC0000000089" target="_blank" rel="noopener">e-Govで開く</a>';
+  $('amends').innerHTML='比較：2021年10月1日時点 → 2026年12月16日時点。主な改正：<ul><li>2022-04-01　民法の一部を改正する法律（平成三十年法律第五十九号）…成年年齢・婚姻適齢を18歳に統一</li><li>2024-04-01　民法等の一部を改正する法律（令和四年法律第百二号）…再婚禁止期間を廃止</li></ul>';
+  state.diff=diffLaws(parseLaw(SAMPLE_OLD),parseLaw(SAMPLE_NEW));render();
+}
+
+$('sf').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim();if(q){notice('');search(q)}});
+$('go').addEventListener('click',compare);
+$('oldSel').addEventListener('change',showAmends);$('newSel').addEventListener('change',showAmends);
+$('tOnly').addEventListener('click',()=>{state.only=!state.only;render()});
+$('tExtra').addEventListener('click',()=>{state.extra=!state.extra;render()});
+$('tUni').addEventListener('click',()=>{state.split=false;render()});
+$('tSplit').addEventListener('click',()=>{state.split=true;render()});
+window.addEventListener('popstate',fromURL);
+fromURL();loadFeeds();
+if(typeof module!=='undefined')module.exports={parseLaw,diffLaws,SAMPLE_OLD,SAMPLE_NEW};
+}
+</script>
+</body>
+</html>

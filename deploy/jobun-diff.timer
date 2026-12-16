@@ -1,0 +1,10 @@
+[Unit]
+Description=条文diff: 毎朝の更新
+
+[Timer]
+OnCalendar=*-*-* 06:17:00 Asia/Tokyo
+# サーバーが止まっていて逃した分は、起動後に実行する
+Persistent=true
+
+[Install]
+WantedBy=timers.target

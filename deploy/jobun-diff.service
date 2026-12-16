@@ -1,0 +1,22 @@
+[Unit]
+Description=条文diff: 改正を調べてRSSと画面を作り直す
+Wants=network-online.target
+After=network-online.target
+# 失敗したら30分おきに、最大4回まで試す
+StartLimitIntervalSec=6h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=/var/www/jobun-diff.yukistude.dev/app
+ExecStart=/bin/bash deploy/build-on-server.sh
+TimeoutStartSec=15min
+Restart=on-failure
+RestartSec=30min
+# 公開フォルダ以外には書き込ませない
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/www/jobun-diff.yukistude.dev
