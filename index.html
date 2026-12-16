@@ -15,9 +15,10 @@
 --line:light-dark(#d8dce3,#2a313c);--card:light-dark(#f6f8fa,#161b22);--band:#0b4f8a;--band2:light-dark(#e8f0f8,#122133);
 --del:light-dark(#ffebe9,#3a1619);--delS:light-dark(#ffb3ad,#8e2a30);--delT:light-dark(#82071e,#ffa198);
 --ins:light-dark(#dafbe1,#0f2d1a);--insS:light-dark(#8ae0a0,#1f6f3b);--insT:light-dark(#116329,#7ee2a0);
---chg:light-dark(#0b4f8a,#79b8ff);--acc:#c1121f}
+--chg:light-dark(#0b4f8a,#79b8ff);--chgB:#0b5fa8;--insB:#1a7f37;--delB:#c1272d;--acc:#c1121f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 header{background:var(--band);color:#fff;padding:28px 16px 24px}
@@ -28,6 +29,9 @@ header p{margin:0 0 18px;opacity:.9;max-width:62ch}
 form{display:flex;gap:8px;flex-wrap:wrap}
 input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
 input[type=search]{flex:1 1 260px;padding:8px 12px;border:0;background:#fff;color:#10131a}
+.days{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:4px;font-size:15px}
+.days span{font-size:14px;opacity:.9}
+.days input{min-height:40px;width:165px;padding:6px 10px;border:0;background:#fff;color:#10131a;color-scheme:light;font-size:15px}
 button{padding:8px 18px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #f5b700;outline-offset:2px}
@@ -36,41 +40,86 @@ main{padding:20px 16px 60px}
 #results{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px;margin-bottom:16px}
 #results button{background:var(--card);color:var(--ink);border:1px solid var(--line);text-align:left;font-weight:400;display:block;width:100%}
 #results small{display:block;color:var(--mut);font-size:13px}
-#pick{display:none;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
-#pick label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);flex:1 1 300px}
+#results .found{grid-column:1/-1;margin:0;font-size:15px}
+#results .more{grid-column:1/-1;text-align:center;font-weight:600}
+#pick{display:none;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;margin-bottom:12px}
+.side{display:flex;flex-direction:column;border:1px solid var(--line);border-top:5px solid;border-radius:8px;padding:10px 14px 12px;background:var(--card)}
+.side.old{border-top-color:var(--delB)}.side.new{border-top-color:var(--insB)}
+.side h2{display:flex;gap:8px;align-items:center;margin:0;font-size:13px;font-weight:400;color:var(--mut)}
+.side h2 b,#cmp b{color:#fff;font-size:13px;font-weight:700;padding:1px 10px;border-radius:4px}
+.old b,#cmp .o b{background:var(--delB)}.new b,#cmp .n b{background:var(--insB)}
+.side .d{margin:6px 0 0;font-size:24px;font-weight:700;line-height:1.35}
+.side .d small{font-size:14px;font-weight:400;margin-left:4px}
+.side .d i{display:inline-block;vertical-align:3px;margin-left:8px;font:600 12px/1.6 "Noto Sans JP",sans-serif;padding:0 8px;border-radius:99px;border:1px solid currentColor;color:var(--mut)}
+.side .nm{margin:2px 0 10px;font-size:14px;line-height:1.5}
+.fields{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:auto}
+.fields label{flex:1 1 220px;font-size:12px;color:var(--mut)}
+.fields .by{flex:0 1 165px}
+.side select,.side input{display:block;width:100%;margin-top:2px}
+.side input{padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
+.hint{margin:8px 0 0;font-size:13px;line-height:1.5}
+.hint:empty{display:none}
+option.old{background:var(--del);color:var(--delT);font-weight:700}option.new{background:var(--ins);color:var(--insT);font-weight:700}
+#pick.sample .fields{display:none}
+.arrow{align-self:center;font-size:26px;color:var(--mut)}
+#cmp{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:var(--bg);border-bottom:2px solid var(--line);padding:8px 0;font-size:14px}
+#cmp b{margin-right:6px}
+#cmp.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+#cmp.two .to{display:none}
 select{padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
 #lawname{font:600 26px/1.2 "Noto Serif JP",serif;margin:8px 0 4px}
 #lawmeta{color:var(--mut);font-size:14px;margin-bottom:12px}
 #amends{font-size:14px;margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--band);background:var(--card);border-radius:0 8px 8px 0}
 #amends:empty{display:none}
 #amends ul{margin:4px 0 0;padding-left:1.2em}
-#bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:8px 0 14px;font-size:15px}
-.st b{font-size:22px;margin-right:4px}
-.st.c b{color:var(--chg)}.st.a b{color:var(--insT)}.st.d b{color:var(--delT)}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px;font-size:15px}
+.st{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding-right:12px;overflow:hidden;background:var(--card)}
+.st i{font-style:normal;font-weight:700;font-size:14px;padding:6px 10px;color:#fff;background:var(--mut)}
+:root .st i{background:light-dark(#5b6270,#4a5362)}
+:root .st.c i{background:var(--chgB)}:root .st.a i{background:var(--insB)}:root .st.d i{background:var(--delB)}
+.st b{font-size:20px;line-height:1.2}
+.st.zero{opacity:.5}
 .tog{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 .tog button{min-height:36px;padding:4px 12px;font-size:14px}
 .tog button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg label{position:relative;display:flex;cursor:pointer}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;inset:0;margin:0;min-height:0;opacity:0;cursor:pointer}
+.seg span{padding:0 16px;font-size:14px;line-height:34px;color:var(--mut)}
+.seg input:checked+span{background:var(--ink);color:var(--bg);font-weight:600}
+.seg input:focus-visible+span{outline:3px solid #f5b700;outline-offset:-3px}
 #status{color:var(--mut);font-size:14px;min-height:1.4em}
 .hd{font:600 14px/1.4 "Noto Sans JP";color:var(--mut);margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.hd .sep{display:inline-block;margin:0 10px;font-size:24px;line-height:1;vertical-align:-3px;color:var(--ink)}
 .art{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 160px}
 .art>.t{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:15px}
 .art>.t b{font-family:"Noto Serif JP",serif}
-.tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
-.tag.c{color:var(--chg)}.tag.a{color:var(--insT)}.tag.d{color:var(--delT)}.tag.u{color:var(--mut)}
+.tag{font-size:13px;font-weight:700;padding:1px 10px;border-radius:4px;color:#fff}
+.tag.c{background:var(--chgB)}.tag.a{background:var(--insB)}.tag.d{background:var(--delB)}.tag.u{color:var(--mut);border:1px solid currentColor;font-weight:400}
+.sum{margin-left:auto;font-size:13px;color:var(--mut)}
+.art.c{border-left:5px solid var(--chgB)}.art.a{border-left:5px solid var(--insB)}.art.d{border-left:5px solid var(--delB)}
 .rows{font:15px/1.75 "Noto Serif JP",serif}
-.r{position:relative;padding:2px 12px 2px 28px;overflow-wrap:anywhere}
-.r::before{content:" ";position:absolute;left:0;width:28px;text-align:center;color:var(--mut);font-family:ui-monospace,monospace}
-.r.d{background:var(--del)}.r.d::before{content:"−";color:var(--delT)}
-.r.i{background:var(--ins)}.r.i::before{content:"+";color:var(--insT)}
+.r{position:relative;padding:3px 12px 3px 66px;overflow-wrap:anywhere}
+.r::before{position:absolute;left:8px;top:7px;width:48px;text-align:center;border-radius:4px;font:700 11px/18px "Noto Sans JP",system-ui,sans-serif}
+.r.d{background:var(--del)}.r.i{background:var(--ins)}
+/* 書き換えた行は「改正前／改正後」の対、丸ごと加わった・消えた行は塗りつぶしで区別する */
+.r.d::before{content:"改正前";color:var(--delT);box-shadow:inset 0 0 0 1px currentColor}
+.r.i::before{content:"改正後";color:var(--insT);box-shadow:inset 0 0 0 1px currentColor}
+.r.full::before{color:#fff;box-shadow:none}
+.r.d.full::before{content:"削除";background:var(--delB)}
+.r.i.full::before{content:"追加";background:var(--insB)}
+/* 条ごと追加・削除のときは見出しに書いてあるので、行ごとの札は省く */
+.art.a .r,.art.d .r{padding-left:16px}.art.a .r::before,.art.d .r::before{content:none}
 .r.e{color:var(--mut)}
 .fold{grid-column:1/-1}
-.fold summary{cursor:pointer;padding:3px 12px 3px 28px;background:var(--band2);color:var(--mut);font:13px/1.6 "Noto Sans JP",system-ui,sans-serif}
-del,ins{text-decoration:none;border-radius:3px}
+.fold summary{cursor:pointer;padding:3px 12px 3px 16px;background:var(--band2);color:var(--mut);font:13px/1.6 "Noto Sans JP",system-ui,sans-serif}
+del,ins{text-decoration:none;border-radius:3px;font-weight:600}
 del{background:var(--delS)}ins{background:var(--insS)}
 .split .rows{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .split .r:nth-child(odd){border-right:1px solid var(--line)}
 .split .r.blank{background:light-dark(#f3f4f6,#12161c)}
-@media(max-width:700px){.split .rows{grid-template-columns:minmax(0,1fr)}.split .r:nth-child(odd){border:0}.split .r.blank,.split .r.dup{display:none}h1{font-size:32px}h1 span{display:block;margin:4px 0 0}}
+@media(max-width:700px){.days input{flex:1}#pick{grid-template-columns:minmax(0,1fr)}.fields label,.fields .by{flex:1 1 100%}.arrow{transform:rotate(90deg);justify-self:center;line-height:1}.side .d{font-size:21px}.r{padding-left:58px}.r::before{left:5px}.sum{margin-left:0;width:100%}.tog{margin-left:0}#cmp{font-size:13px}#cmp.two{display:flex}#cmp .to{display:none}.split .rows{grid-template-columns:minmax(0,1fr)}.split .r:nth-child(odd){border:0}.split .r.blank,.split .r.dup{display:none}h1{font-size:32px}h1 span{display:block;margin:4px 0 0}}
 footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:14px;margin-top:30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -79,7 +128,8 @@ footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-
 <header><div class="w">
 <h1>条文diff<span>この法律、前とどこが変わった？</span></h1>
 <p>法令名で検索し、比べたい二つの時点を選ぶと、改正で消えた文字を赤、加わった文字を緑で条ごとに表示します。e-Govの公開データを使った非公式のサービスです。</p>
-<form id="sf" role="search"><input id="q" type="search" placeholder="法令名（例：民法、労働基準法、個人情報の保護に関する法律）" aria-label="法令名" autocomplete="off"><button>検索</button></form>
+<form id="sf" role="search"><input id="q" type="search" placeholder="法令名（例：民法、労働基準法、個人情報の保護に関する法律）" aria-label="法令名" autocomplete="off" required><button>検索</button>
+<label class="days">施行日<input type="date" id="qDay" min="2017-04-01" autocomplete="off"><span>入れると、その日に施行された改正を探します（任意）</span></label></form>
 </div></header>
 <main class="w">
 <div id="notice"></div>
@@ -87,21 +137,21 @@ footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-
 <div id="lawname"></div>
 <div id="lawmeta"></div>
 <div id="pick">
-<label>比較元（古い時点）<select id="oldSel"></select></label>
-<label>比較先（新しい時点）<select id="newSel"></select></label>
-<button id="go" type="button">差分を表示</button>
+<section class="side old"><h2><b>改正前</b>古い時点</h2><p class="d" id="oldDate"></p><p class="nm" id="oldName"></p><div class="fields"><label class="by">日付で調べる<input type="date" id="oldDay"></label><label>時点を変える<select id="oldSel"></select></label></div><p class="hint" id="oldHint" role="status"></p></section>
+<div class="arrow" aria-hidden="true">→</div>
+<section class="side new"><h2><b>改正後</b>新しい時点</h2><p class="d" id="newDate"></p><p class="nm" id="newName"></p><div class="fields"><label class="by">日付で調べる<input type="date" id="newDay"></label><label>時点を変える<select id="newSel"></select></label></div><p class="hint" id="newHint" role="status"></p></section>
 </div>
 <div id="amends"></div>
 <div id="status" aria-live="polite"></div>
 <div id="bar" hidden>
-<span class="st c"><b id="nc">0</b>条 変更</span><span class="st a"><b id="na">0</b>条 追加</span><span class="st d"><b id="nd">0</b>条 削除</span><span class="st"><b id="nx">0</b>件 附則・別表</span>
+<span class="st c"><i>変更</i><span><b id="nc">0</b> 条</span></span><span class="st a"><i>追加</i><span><b id="na">0</b> 条</span></span><span class="st d"><i>削除</i><span><b id="nd">0</b> 条</span></span><span class="st"><i>附則・別表</i><span><b id="nx">0</b> 件</span></span>
 <div class="tog">
 <button class="ghost" id="tOnly" aria-pressed="true" type="button">変更のみ</button>
 <button class="ghost" id="tExtra" aria-pressed="true" type="button">附則・別表も表示</button>
-<button class="ghost" id="tUni" aria-pressed="true" type="button">一列</button>
-<button class="ghost" id="tSplit" aria-pressed="false" type="button">左右</button>
+<div class="seg" role="radiogroup" aria-label="並べ方"><label><input type="radio" name="layout" autocomplete="off" id="tUni" checked><span>一列</span></label><label><input type="radio" name="layout" autocomplete="off" id="tSplit"><span>左右</span></label></div>
 </div>
 </div>
+<div id="cmp" hidden><span class="o"><b>改正前</b><span id="cmpOld"></span></span><span class="to" aria-hidden="true">→</span><span class="n"><b>改正後</b><span id="cmpNew"></span></span></div>
 <div id="out"></div>
 <footer><p id="feeds" hidden>改正をRSSで受け取る：<a href="feed-act.xml">法律の改正</a>　<a href="feed.xml">すべての法令の改正</a><span id="feedtime"></span></p>出典：<a href="https://laws.e-gov.go.jp/">e-Gov法令検索</a>（デジタル庁）の法令API Version 2 から取得したデータを加工して表示しています。差分は機械的に計算したもので、正式な新旧対照表ではありません。図や様式の画像の違いは比較していません。デジタル庁およびe-Govとは関係ありません。</footer>
 </main>
@@ -110,7 +160,7 @@ footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-
 const API='https://laws.e-gov.go.jp/api/2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={law:null,revs:[],only:true,extra:true,split:false,diff:null};
+const state={law:null,revs:[],only:true,extra:true,split:false,diff:null,day:{old:'',new:''}};
 const cache=new Map();
 let job=0; /* 最後に始めた操作の番号 */
 
@@ -256,10 +306,10 @@ function lineDiff(oldL,newL){
   const rows=[];let dels=[],inss=[];
   const flush=()=>{
     let i=0,j=0;
-    const D=x=>({t:'d',h:`<del>${esc(x)}</del>`}),I=x=>({t:'i',h:`<ins>${esc(x)}</ins>`});
+    const D=x=>({full:true,h:esc(x)}),I=D;   /* 対になる行がない = 丸ごと削除・追加 */
     for(const[p,q]of[...pairUp(dels,inss),[dels.length,inss.length]]){
       if(i<p||j<q)rows.push({grp:[dels.slice(i,p).map(D),inss.slice(j,q).map(I)]});
-      if(p<dels.length&&q<inss.length){const[L,R]=charDiff(dels[p],inss[q]);rows.push({grp:[[{t:'d',h:L}],[{t:'i',h:R}]]})}
+      if(p<dels.length&&q<inss.length){const[L,R]=charDiff(dels[p],inss[q]);rows.push({grp:[[{h:L}],[{h:R}]]})}
       i=p+1;j=q+1;
     }
     dels=[];inss=[];
@@ -282,9 +332,11 @@ function diffLaws(oldA,newA){
   for(const k of keys){
     const o=om.get(k),n=nm.get(k),main=(n||o).main;
     const oL=o?[o.cap,...o.lines].filter(Boolean):[],nL=n?[n.cap,...n.lines].filter(Boolean):[];
-    const st=!o?'a':!n?'d':oL.join('\n')===nL.join('\n')?'u':'c';
+    /* 「第○条　削除」は番号だけ残した抜け殻なので、条文がないものとして数える */
+    const gone=u=>!u||u.lines.length===1&&u.lines[0]==='削除',go=gone(o),gn=gone(n);
+    const st=go&&gn||oL.join('\n')===nL.join('\n')?'u':go?'a':gn?'d':'c';
     if(st!=='u'){if(!main)ex++;else if(st==='a')ad++;else if(st==='d')dl++;else c++}
-    res.push({key:k,o,n,st,main,rows:st==='u'?null:lineDiff(oL,nL),oL,nL});
+    res.push({key:k,o,n,st,main,rows:st==='u'?null:lineDiff(go?[]:oL,gn?[]:nL),oL,nL});
   }
   return {res,c,ad,dl,ex};
 }
@@ -311,63 +363,145 @@ function fold(rows,draw){
   }
   return h;
 }
+const line=(x,t)=>`<div class="r ${t}${x.full?' full':''}">${x.h}</div>`;
 function rowsUnified(rows){
-  return rows.map(r=>r.eq!=null?`<div class="r">${r.eq}</div>`:r.grp[0].map(x=>`<div class="r d">${x.h}</div>`).join('')+r.grp[1].map(x=>`<div class="r i">${x.h}</div>`).join('')).join('');
+  return rows.map(r=>r.eq!=null?`<div class="r">${r.eq}</div>`:r.grp[0].map(x=>line(x,'d')).join('')+r.grp[1].map(x=>line(x,'i')).join('')).join('');
 }
 function rowsSplit(rows){
-  let H='';
+  let H='';const blank='<div class="r blank"></div>';
   for(const r of rows){
     if(r.eq!=null){H+=`<div class="r">${r.eq}</div><div class="r dup">${r.eq}</div>`;continue}
     const[d,i]=r.grp,k=Math.max(d.length,i.length);
-    for(let x=0;x<k;x++)H+=(d[x]?`<div class="r d">${d[x].h}</div>`:'<div class="r blank"></div>')+(i[x]?`<div class="r i">${i[x].h}</div>`:'<div class="r blank"></div>');
+    for(let x=0;x<k;x++)H+=(d[x]?line(d[x],'d'):blank)+(i[x]?line(i[x],'i'):blank);
   }
   return H;
 }
+/* 見出しに出す内訳 */
+function summary(r){
+  if(r.st==='a')return r.o?'空いていた条番号に、新しく加わりました':'新しく加わりました';
+  if(r.st==='d')return r.n?'内容がなくなり、条番号だけが残りました':'なくなりました';
+  if(r.st==='u')return '';
+  let m=0,a=0,d=0;
+  for(const {grp} of r.rows)if(grp){d+=grp[0].filter(x=>x.full).length;a+=grp[1].filter(x=>x.full).length;m+=grp[1].filter(x=>!x.full).length}
+  return [m&&`${m}行を変更`,a&&`${a}行を追加`,d&&`${d}行を削除`].filter(Boolean).join('・');
+}
 function render(){
   const d=state.diff;if(!d)return;
-  $('bar').hidden=false;$('nc').textContent=d.c;$('na').textContent=d.ad;$('nd').textContent=d.dl;$('nx').textContent=d.ex;
-  $('tOnly').setAttribute('aria-pressed',state.only);$('tExtra').setAttribute('aria-pressed',state.extra);$('tUni').setAttribute('aria-pressed',!state.split);$('tSplit').setAttribute('aria-pressed',state.split);
+  $('bar').hidden=$('cmp').hidden=false;$('cmp').classList.toggle('two',state.split);
+  for(const[id,n]of[['nc',d.c],['na',d.ad],['nd',d.dl],['nx',d.ex]]){$(id).textContent=n;$(id).closest('.st').classList.toggle('zero',!n)}
+  $('tOnly').setAttribute('aria-pressed',state.only);$('tExtra').setAttribute('aria-pressed',state.extra);$(state.split?'tSplit':'tUni').checked=true;
   const list=d.res.filter(r=>(!state.only||r.st!=='u')&&(state.extra||r.main));
   const draw=state.split?rowsSplit:rowsUnified;
   let html='',last='';
   for(const r of list){
     const a=r.n||r.o;
-    if(a.path!==last){if(a.path)html+=`<div class="hd">${esc(a.path)}</div>`;last=a.path}
-    const body=r.st==='u'?r.nL.map(l=>`<div class="r e">${esc(l)}</div>`).join(''):(state.only?fold(r.rows,draw):draw(r.rows));
-    html+=`<section class="art${state.split&&r.st!=='u'?' split':''}"><div class="t"><b>${esc(a.title)}</b><span>${esc(a.cap)}</span><span class="tag ${r.st}">${LABEL[r.st]}</span></div><div class="rows">${body}</div></section>`;
+    if(a.path!==last){if(a.path)html+=`<div class="hd">${esc(a.path).replaceAll(' › ','<span class="sep">›</span>')}</div>`;last=a.path}
+    const body=r.st==='u'?(r.n?r.nL:r.oL).map(l=>`<div class="r e">${esc(l)}</div>`).join(''):(state.only?fold(r.rows,draw):draw(r.rows));
+    html+=`<section class="art ${r.st}${state.split&&r.st!=='u'?' split':''}"><div class="t"><span class="tag ${r.st}">${LABEL[r.st]}</span><b>${esc(a.title)}</b><span>${esc(a.cap)}</span><span class="sum">${summary(r)}</span></div><div class="rows">${body}</div></section>`;
   }
   if(!list.length)html=d.ex?'<p>本則の条文に違いはありませんでした。附則・別表には違いがあります（「附則・別表も表示」で見られます）。</p>':'<p>選んだ二つの時点の間で、条文に違いはありませんでした。</p>';
   $('out').innerHTML=html;
 }
 /* 施行日が政令待ちの改正には、APIが仮の日付（期限）を入れてくる。確定日のように見せない */
 const undecided=r=>r.current_revision_status==='UnEnforced'&&r.amendment_enforcement_comment;
-const when=r=>undecided(r)?'施行日未定':(r.amendment_enforcement_date||'—');
+const ymd=s=>s?String(s).replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'):'—';
+const when=r=>undecided(r)?'施行日未定':ymd(r.amendment_enforcement_date);
 function revLabel(r){
   const st={CurrentEnforced:'（現行）',UnEnforced:'（未施行）'}[r.current_revision_status]||'';
   return `${when(r)}${undecided(r)?'':' 施行'}${st}　${r.amendment_law_title||(r.amendment_law_num?'':'制定時')}${r.amendment_law_num?'（'+r.amendment_law_num+'）':''}`;
 }
-function showAmends(){
+/* 比べている二つの時点を、上のカードと差分の見出しに出す。s: {date,unit,st,name} */
+function showSide(k,s){
+  $(k+'Date').innerHTML=esc(s.date)+(s.unit?`<small>${s.unit}</small>`:'')+(s.st?`<i>${s.st}</i>`:'');
+  $(k+'Name').textContent=s.name;
+  $(k==='old'?'cmpOld':'cmpNew').textContent=s.date+(s.unit||'')+(s.st?`（${s.st}）`:'');
+}
+const sideOf=r=>({date:when(r),unit:undecided(r)?'':'施行',st:{CurrentEnforced:'現行',UnEnforced:'未施行'}[r.current_revision_status],name:r.amendment_law_title?r.amendment_law_title+'による改正':'制定時の規定'});
+/* その日に効力がある版。施行日未定の改正は日付が仮のものなので対象にしない */
+const inForce=day=>state.revs.findIndex(r=>!undecided(r)&&r.amendment_enforcement_date&&r.amendment_enforcement_date<=day);
+const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+function dayHint(day){
+  if(!day)return '';
+  if(day<=today())return `${ymd(day)}に効力があった条文です。`;
+  return `${ymd(day)}に効力をもつ予定の条文です。${state.revs.some(undecided)?'施行日未定の改正は含みません。':''}`;
+}
+function tooEarly(day){
+  const first=state.revs.filter(r=>!undecided(r)&&r.amendment_enforcement_date).at(-1);
+  return !first||!first.amendment_law_num?`${ymd(day)}には、この法令はまだ施行されていません。`:`${ymd(first.amendment_enforcement_date)}より前の条文は、e-Govに登録されていません。`;
+}
+/* 日付を手で打つと途中の値でも通知が来るので、入力が止まるのを待つ */
+let dayTimer=0;
+function pickDay(k){
+  clearTimeout(dayTimer);
+  dayTimer=setTimeout(()=>{
+    const day=$(k+'Day').value;
+    if(!day||!state.revs.length){state.day[k]='';$(k+'Hint').textContent='';return}
+    const i=inForce(day);
+    if(i<0){
+      state.day[k]='';
+      $(k+'Hint').textContent=tooEarly(day);
+      return;
+    }
+    state.day[k]=day;$(k+'Sel').selectedIndex=i;compare();
+  },600);
+}
+/* どちらの一覧を開いても、今の改正前・改正後がどれか分かるように印を付ける */
+function markOptions(o,n){
+  for(const sel of[$('oldSel'),$('newSel')])state.revs.forEach((r,i)=>{
+    const marks=[r===o&&'改正前',r===n&&'改正後'].filter(Boolean),op=sel.options[i];
+    op.textContent=(marks.length?`【${marks.join('・')}】`:'')+revLabel(r);
+    op.className=marks.length===1?(r===o?'old':'new'):'';
+  });
+}
+function showPair(){
   const o=state.revs.find(r=>r.law_revision_id===$('oldSel').value),n=state.revs.find(r=>r.law_revision_id===$('newSel').value);
   if(!o||!n){$('amends').innerHTML='';return}
+  showSide('old',sideOf(o));showSide('new',sideOf(n));markOptions(o,n);
+  for(const k of['old','new']){$(k+'Day').value=state.day[k];$(k+'Hint').textContent=dayHint(state.day[k])}
   const between=state.revs.slice(state.revs.indexOf(n),state.revs.indexOf(o));
   const seen=new Set(),items=[];
-  for(const r of between.reverse()){const k=r.amendment_enforcement_date+(r.amendment_law_id||r.law_revision_id);if(seen.has(k))continue;seen.add(k);
+  for(const r of between){const k=r.amendment_enforcement_date+(r.amendment_law_id||r.law_revision_id);if(seen.has(k))continue;seen.add(k);
     items.push(`<li>${esc(when(r))}${r.current_revision_status==='UnEnforced'?'（未施行）':''}　${esc(r.amendment_law_title||'制定時の規定')}${r.amendment_law_title&&r.amendment_law_num?'（'+esc(r.amendment_law_num)+'）':''}</li>`)}
-  $('amends').innerHTML=items.length?`この間の改正（${items.length}件）<ul>${items.join('')}</ul>`:'';
+  $('amends').innerHTML=items.length?`この間の改正（${items.length}件${items.length>1?'・新しい順':''}）<ul>${items.join('')}</ul>`:'';
 }
 function setStatus(s){$('status').textContent=s}
 function notice(h){$('notice').innerHTML=h;$('notice').style.display=h?'block':'none'}
 
-async function search(q){
+/* APIの並び順指定は、先に選ばれた limit 件の中でしか効かない。全件を取ってからここで並べる */
+const MAX_HITS=2000,PAGE=30;
+async function search(q,day){
   const me=++job;
   setStatus('検索中…');$('results').innerHTML='';
   try{
-    const j=await api(`/laws?law_title=${encodeURIComponent(q)}&limit=30&repeal_status=None`);
+    const j=await api(`/laws?law_title=${encodeURIComponent(q)}&limit=${MAX_HITS}&repeal_status=None${day?'&asof='+day:''}`);
     if(me!==job)return;
-    const laws=j.laws||[];
-    setStatus(laws.length?`${j.total_count}件見つかりました${j.total_count>laws.length?'（上位'+laws.length+'件を表示）':''}`:'見つかりませんでした。別の言い方で試してください。');
-    $('results').innerHTML=laws.map((l,i)=>{const r=l.current_revision_info||l.revision_info;return `<button type="button" data-i="${i}">${esc(r.law_title)}<small>${esc(l.law_info.law_num)}</small></button>`}).join('');
-    $('results').onclick=e=>{const b=e.target.closest('button');if(b)openLaw(laws[+b.dataset.i].law_info.law_id)};
+    /* asof を付けると、revision_info がその日までで最後の改正になる */
+    const laws=(j.laws||[]).map(l=>({id:l.law_info.law_id,num:l.law_info.law_num,rev:day?l.revision_info:l.current_revision_info||l.revision_info}));
+    /* 施行日を入れたときは、その日に施行された改正がある法令を先に。次に、入力した名前そのものの法令。あとは最後に施行された改正が新しい順 */
+    const exact=l=>l.rev.law_title===q,date=l=>l.rev.amendment_enforcement_date||'',hit=l=>!!day&&date(l)===day&&!undecided(l.rev);
+    laws.sort((a,b)=>hit(b)-hit(a)||exact(b)-exact(a)||date(b).localeCompare(date(a)));
+    const hits=laws.filter(hit).length;
+    if(!laws.length){setStatus('見つかりませんでした。別の言い方で試してください。');return}
+    setStatus('');
+    const part=j.total_count>laws.length?`${j.total_count}件のうち${laws.length}件だけを調べました。法令名をもう少し詳しく入力してください。`:'';
+    const took=day>today()?'施行される':'施行された';
+    const found=!day?`${laws.length}件見つかりました${laws.length>1?'（改正の新しい順）':''}`:
+      hits?`${ymd(day)}に${took}改正がある法令が、${hits}件見つかりました`:
+      `${ymd(day)}に${took}改正はありません。この日までで最後の改正を、新しい順に表示しています`;
+    $('results').innerHTML=`<p class="found" role="status">${found}。${part}</p>`;
+    let shown=0;
+    const more=()=>{
+      $('results').querySelector('.more')?.remove();
+      const next=laws.slice(shown,shown<hits?Math.min(hits,shown+PAGE):shown+PAGE);
+      $('results').insertAdjacentHTML('beforeend',next.map((l,i)=>`<button type="button" data-i="${shown+i}">${esc(l.rev.law_title)}<small>${esc(when(l.rev))}${undecided(l.rev)?'':' 施行'}${l.rev.current_revision_status==='UnEnforced'?'（未施行）':''}</small><small>${esc(l.num)}</small></button>`).join(''));
+      shown+=next.length;
+      if(shown<laws.length)$('results').insertAdjacentHTML('beforeend',`<button type="button" class="more">${hits&&shown>=hits?`この日に${took}改正がない法令も表示（${laws.length-shown}件）`:`さらに表示（残り${(shown<hits?hits:laws.length)-shown}件）`}</button>`);
+    };
+    more();
+    $('results').onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.matches('.more')){const at=shown;more();$('results').querySelector(`[data-i="${at}"]`)?.focus()}else openLaw(laws[+b.dataset.i].id,{day});
+    };
   }catch(e){if(me===job)fail(e)}
 }
 /* URLの版IDを探す。施行日が確定すると版IDの日付が変わるので、同じ改正法の版でも探す */
@@ -380,10 +514,11 @@ function findRev(id){
   const gap=r=>Math.abs(time(r.amendment_enforcement_date)-time(day));
   return state.revs.reduce((best,r,i)=>r.amendment_law_id===am&&(best<0||gap(r)<gap(state.revs[best]))?i:best,-1);
 }
+function hideDiff(){$('out').innerHTML='';$('bar').hidden=$('cmp').hidden=true;state.diff=null}
 async function openLaw(id,want={}){
   const me=++job;
   $('pick').style.display='none';$('amends').innerHTML='';$('lawname').textContent='';$('lawmeta').innerHTML='';
-  $('results').innerHTML='';$('out').innerHTML='';$('bar').hidden=true;state.diff=null;state.law=id;
+  $('results').innerHTML='';hideDiff();state.law=id;state.day={old:'',new:''};clearTimeout(dayTimer);
   setStatus('改正履歴を取得中…');
   try{
     const j=await api(`/law_revisions/${encodeURIComponent(id)}`);
@@ -398,11 +533,22 @@ async function openLaw(id,want={}){
     let n=want.to?findRev(want.to):ci,o=want.from?findRev(want.from):-1;
     if(n<0||(want.from&&o<0))notice('リンクで指定された時点が見つからなかったため、代わりの時点を表示しています。');
     if(n<0)n=ci;
-    if(o<0)o=Math.min(n+1,last);
+    let late='';
+    if(want.day){
+      const i=inForce(want.day);
+      if(i<0)late=tooEarly(want.day)+'代わりに現行の条文を表示しています。';else{n=i;state.day.new=want.day}
+    }
+    if(o<0){
+      /* 同じ日に複数の改正が施行されることがある。版を名指しされたとき以外は、その日より前の条文と比べる */
+      const day=state.revs[n].amendment_enforcement_date;
+      o=want.to?n+1:state.revs.findIndex((r,i)=>i>n&&r.amendment_enforcement_date<day);
+      if(o<0||o>last)o=last;
+    }
     $('newSel').selectedIndex=n;$('oldSel').selectedIndex=o;
     if(state.revs.length>1){
-      $('pick').style.display='flex';
-      if(o===n){share();showAmends();setStatus('これより前の時点は登録されていません。比べる時点を選び直してください。')}else compare();
+      $('pick').className='';$('pick').style.display='grid';
+      if(o===n){share();showPair();setStatus('これより前の時点は登録されていません。比べる時点を選び直してください。')}else compare();
+      if(late)$('newHint').textContent=late;
     }else{share();setStatus('この法令には、比較できる改正履歴が登録されていません。')}
   }catch(e){
     if(me!==job)return;
@@ -433,19 +579,24 @@ async function compare(){
   const me=++job;
   let o=$('oldSel').value,n=$('newSel').value;
   const at=id=>state.revs.findIndex(r=>r.law_revision_id===id);
-  if(at(o)<at(n)){[o,n]=[n,o];$('oldSel').value=o;$('newSel').value=n}
-  share();showAmends();
-  if(o===n){setStatus('同じ時点が選ばれています。');return}
+  if(at(o)<at(n)){[o,n]=[n,o];$('oldSel').value=o;$('newSel').value=n;state.day={old:state.day.new,new:state.day.old}}
+  share();showPair();
+  hideDiff();
+  if(o===n){setStatus(state.day.old&&state.day.new?'二つの日付の間に施行された改正はありません。どちらかの日付を変えてください。':state.day.old&&state.revs[at(n)].current_revision_status==='CurrentEnforced'?`${ymd(state.day.old)}の条文が現行の条文です。そのあとに施行された改正はありません。`:'改正前と改正後に同じ時点が選ばれています。どちらかを選び直してください。');return}
   setStatus('条文を取得中…（大きな法令は数秒かかります）');
   try{
-    const [a,b]=await Promise.all([o,n].map(id=>api(`/law_data/${encodeURIComponent(id)}?law_full_text_format=json`)));
+    const [a,b]=await Promise.all([o,n].map(id=>api(`/law_data/${encodeURIComponent(id)}?law_full_text_format=json`).catch(e=>{throw e.message==='HTTP 404'?Object.assign(new Error(),{noText:id}):e})));
     if(me!==job)return;
     setStatus('差分を計算中…');
     await new Promise(r=>setTimeout(r,20));
     if(me!==job)return;
     state.diff=diffLaws(parseLaw(a.law_full_text),parseLaw(b.law_full_text));
     setStatus('');render();
-  }catch(e){if(me===job)fail(e)}
+  }catch(e){
+    if(me!==job)return;
+    /* 改正の情報だけが先に登録され、条文が後から届くことがある */
+    if(e.noText)setStatus(`${e.noText===o?'改正前':'改正後'}に選んだ時点の条文は、まだe-Govに登録されていません。別の時点を選ぶか、後日もう一度お試しください。`);else fail(e);
+  }
 }
 function fail(e){
   if(!e.offline){setStatus(`処理できませんでした（${e.message}）。時間をおいて、もう一度試してください。`);return}
@@ -485,21 +636,24 @@ const SAMPLE_NEW=law([
  A('740','第七百四十条','（婚姻の届出の受理）',[P('',['婚姻の届出は、その婚姻が第七百三十一条、第七百三十二条、第七百三十四条から第七百三十六条まで及び前条第二項の規定その他の法令の規定に違反しないことを認めた後でなければ、受理することができない。'])]),
  common[741]]);
 function loadSample(){
-  state.revs=[];state.law=null;
-  $('pick').style.display='none';$('results').innerHTML='';
+  state.revs=[];state.law=null;clearTimeout(dayTimer);$('oldHint').textContent=$('newHint').textContent='';
+  $('pick').className='sample';$('pick').style.display='grid';$('results').innerHTML='';
+  showSide('old',{date:'2021年10月1日',unit:'時点',name:'婚姻適齢は男18歳・女16歳。女性に再婚禁止期間がある。'});
+  showSide('new',{date:'2026年12月16日',unit:'時点',name:'婚姻適齢は男女とも18歳。再婚禁止期間は廃止。'});
   $('lawname').textContent='民法（サンプル）';
   $('lawmeta').innerHTML='明治二十九年法律第八十九号　第四編第二章第一節第一款「婚姻の要件」のみ　<a href="https://laws.e-gov.go.jp/law/129AC0000000089" target="_blank" rel="noopener">e-Govで開く</a>';
-  $('amends').innerHTML='比較：2021年10月1日時点 → 2026年12月16日時点。主な改正：<ul><li>2022-04-01　民法の一部を改正する法律（平成三十年法律第五十九号）…成年年齢・婚姻適齢を18歳に統一</li><li>2024-04-01　民法等の一部を改正する法律（令和四年法律第百二号）…再婚禁止期間を廃止</li></ul>';
+  $('amends').innerHTML='この間の主な改正<ul><li>2024年4月1日　民法等の一部を改正する法律（令和四年法律第百二号）…再婚禁止期間を廃止</li><li>2022年4月1日　民法の一部を改正する法律（平成三十年法律第五十九号）…成年年齢・婚姻適齢を18歳に統一</li></ul>';
   state.diff=diffLaws(parseLaw(SAMPLE_OLD),parseLaw(SAMPLE_NEW));render();
 }
 
-$('sf').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim();if(q){notice('');search(q)}});
-$('go').addEventListener('click',compare);
-$('oldSel').addEventListener('change',showAmends);$('newSel').addEventListener('change',showAmends);
+$('sf').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim();if(q){notice('');search(q,$('qDay').value)}});
+for(const k of['old','new']){
+  $(k+'Sel').addEventListener('change',()=>{clearTimeout(dayTimer);state.day[k]='';compare()});
+  $(k+'Day').addEventListener('input',()=>pickDay(k));
+}
 $('tOnly').addEventListener('click',()=>{state.only=!state.only;render()});
 $('tExtra').addEventListener('click',()=>{state.extra=!state.extra;render()});
-$('tUni').addEventListener('click',()=>{state.split=false;render()});
-$('tSplit').addEventListener('click',()=>{state.split=true;render()});
+for(const id of['tUni','tSplit'])$(id).addEventListener('change',()=>{state.split=$('tSplit').checked;render()});
 window.addEventListener('popstate',fromURL);
 fromURL();loadFeeds();
 if(typeof module!=='undefined')module.exports={parseLaw,diffLaws,SAMPLE_OLD,SAMPLE_NEW};
